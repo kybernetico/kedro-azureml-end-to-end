@@ -27,10 +27,32 @@ uv run pytest
 
 ## Data
 
-The data comes from OpenML. Dataset ids will be listed here once the data
-pipeline is in place. The datasets are released under CC0.
+The data comes from OpenML: `freMTPL2freq` (dataset id 41214) for the policies
+and `freMTPL2sev` (dataset id 41215) for the claims. The datasets are released
+under CC0.
 
 Citation: C. Dutang and A. Charpentier (2018), CASdatasets.
+
+## Get the data
+
+```bash
+uv run python -m claims_frequency.raw_data
+```
+
+This writes `data/01_raw/policies.parquet` and `data/01_raw/claims.parquet`.
+
+## Run the pipeline
+
+```bash
+uv run python -m claims_frequency.sample
+KEDRO_DISABLE_TELEMETRY=1 uv run kedro run --env ci
+KEDRO_DISABLE_TELEMETRY=1 uv run kedro run
+uv run kedro viz run
+```
+
+The first command writes a synthetic sample to `data/sample/`, and `--env ci`
+runs the pipeline on it. CI runs the same sample. The last command runs the
+pipeline on the real data from `data/01_raw/`.
 
 ## Licence
 

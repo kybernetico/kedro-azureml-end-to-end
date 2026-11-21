@@ -1,0 +1,8 @@
+# Synthetic sample from `python -m claims_frequency.sample`, used by CI.
+policies_raw:
+  type: pandas.ParquetDataset
+  filepath: data/sample/policies.parquet
+
+claims_raw:
+  type: pandas.ParquetDataset
+  filepath: data/sample/claims.parquet

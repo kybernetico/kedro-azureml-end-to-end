@@ -2,3 +2,15 @@
 #
 # Documentation for this file format can be found in "The Data Catalog"
 # Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
+
+policies_raw:
+  type: pandas.ParquetDataset
+  filepath: data/01_raw/policies.parquet
+
+claims_raw:
+  type: pandas.ParquetDataset
+  filepath: data/01_raw/claims.parquet
+
+claims_per_policy:
+  type: pandas.ParquetDataset
+  filepath: data/02_intermediate/claims_per_policy.parquet
