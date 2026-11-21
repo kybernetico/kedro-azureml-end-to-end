@@ -1,0 +1,3 @@
+data_processing:
+  max_exposure: 1.0
+  max_claim_count: 4
