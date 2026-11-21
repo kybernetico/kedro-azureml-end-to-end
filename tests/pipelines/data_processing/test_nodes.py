@@ -54,10 +54,27 @@ def test_aggregate_claims_empty_input_keeps_columns() -> None:
 
 def test_policy_without_claims_gets_zero() -> None:
     out = join_policies_claims(
-        policies([1, 2]), claims_pp({1: (2, 300.0)}), max_claim_count=4
+        clean_policies(policies([1, 2]), max_exposure=1.0),
+        claims_pp({1: (2, 300.0)}),
+        max_claim_count=4,
     ).set_index("IDpol")
     assert out.loc[2, "claim_count"] == 0 and out.loc[2, "claim_amount"] == 0.0
     assert not out.isna().any().any()
+    assert list(out.reset_index().columns) == [
+        "IDpol",
+        "Exposure",
+        "Area",
+        "VehPower",
+        "VehAge",
+        "DrivAge",
+        "BonusMalus",
+        "VehBrand",
+        "VehGas",
+        "Density",
+        "Region",
+        "claim_count",
+        "claim_amount",
+    ]
 
 
 def test_claims_without_policy_are_dropped_and_logged(

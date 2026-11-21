@@ -53,7 +53,9 @@ def join_policies_claims(
             len(orphans),
             int(orphans["claim_count"].sum()),
         )
-    return policies.merge(claims_per_policy, on="IDpol", how="left").assign(
+    return policies.merge(
+        claims_per_policy, on="IDpol", how="left", validate="many_to_one"
+    ).assign(
         claim_count=lambda df: (
             df["claim_count"].fillna(0).astype("int64").clip(upper=max_claim_count)
         ),

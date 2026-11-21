@@ -22,3 +22,28 @@ policies_clean:
 model_input:
   type: pandas.ParquetDataset
   filepath: data/03_primary/model_input.parquet
+
+"{ns}.model":
+  type: kedro_mlflow.io.models.MlflowModelTrackingDataset
+  flavor: mlflow.sklearn
+  save_args:
+    name: "{ns}"
+    # Our own fitted model; the GBM predictor is the only type skops flags.
+    skops_trusted_types:
+      - sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor
+    # One raw feature row; MLflow infers the model signature from it. The numbers
+    # are ints because the data is int64 and MLflow rejects int64 for double columns.
+    input_example:
+      Area: C
+      VehPower: 6
+      VehAge: 5
+      DrivAge: 45
+      BonusMalus: 50
+      VehBrand: B2
+      VehGas: Regular
+      Density: 1000
+      Region: R24
+
+"{ns}.tracked_metrics":
+  type: kedro_mlflow.io.metrics.MlflowMetricsHistoryDataset
+  prefix: "{ns}"

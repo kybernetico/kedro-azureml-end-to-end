@@ -54,6 +54,18 @@ The first command writes a synthetic sample to `data/sample/`, and `--env ci`
 runs the pipeline on it. CI runs the same sample. The last command runs the
 pipeline on the real data from `data/01_raw/`.
 
+## Train and track
+
+```bash
+KEDRO_DISABLE_TELEMETRY=1 uv run kedro run
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+The `modelling` pipeline splits the policies once and then trains, evaluates and
+values a Poisson GLM (namespace `glm`) and a Poisson gradient boosting model
+(namespace `gbm`). Metrics, business-value numbers and both models are logged to
+the MLflow experiment `claims-frequency` in the local file `mlflow.db`.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

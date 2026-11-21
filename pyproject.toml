@@ -14,6 +14,8 @@ dynamic = [
 dependencies = [
     "kedro==1.8.0",
     "kedro-datasets[pandas-parquetdataset]==10.0.0",
+    "kedro-mlflow==2.0.3",
+    "mlflow==3.18.0",
     "pandas==3.1.1",
     "pyarrow==26.0.1",
     "scikit-learn==1.9.1",
@@ -53,6 +55,16 @@ source_dir = "src"
 
 [tool.pytest.ini_options]
 addopts = "--cov-report term-missing --cov src/claims_frequency -ra"
+# Deprecation warnings raised inside third-party code, not fixable from this
+# project. Each filter is scoped to the module that emits the warning.
+filterwarnings = [
+    # kedro-mlflow 2.0.3 uses class-based pydantic config.
+    "ignore::pydantic.warnings.PydanticDeprecatedSince20:kedro_mlflow\\..*",
+    # kedro-mlflow 2.0.3 calls OmegaConf.register_new_resolver.
+    "ignore:register_new_resolver\\(\\) is deprecated:UserWarning:kedro_mlflow\\..*",
+    # mlflow 3.18.0 uses the SQLAlchemy noload strategy.
+    "ignore::sqlalchemy.exc.SADeprecationWarning:mlflow\\.store\\.tracking\\.sqlalchemy_store",
+]
 
 [tool.coverage.report]
 fail_under = 0

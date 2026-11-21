@@ -1,0 +1,23 @@
+modelling:
+  test_size: 0.2
+  random_state: 42
+
+glm:
+  model_type: glm
+  hyperparameters:
+    alpha: 1.0e-4
+    max_iter: 300
+
+gbm:
+  model_type: gbm
+  hyperparameters:
+    max_iter: 200
+    learning_rate: 0.1
+    max_leaf_nodes: 31
+
+business_value:
+  portfolio_claims_cost_eur: 50000000  # assumption, replace with your own
+  recoverable_share: 0.02  # assumption, replace with your own
+  build_cost_eur: 150000  # assumption, replace with your own
+  amortisation_years: 3  # assumption, replace with your own
+  run_cost_eur_per_year: 30000  # assumption, replace with your own
