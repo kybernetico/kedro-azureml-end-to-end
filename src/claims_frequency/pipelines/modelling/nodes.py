@@ -108,13 +108,19 @@ def evaluate(
         sample_weight=test["Exposure"],
     )
     ranked = test.iloc[np.argsort(-predicted, kind="stable")]
+    # Share of each row inside the top 10 % of exposure; the crossing row counts
+    # only for the part that fits, so the group has exactly 10 % of the exposure.
     exposure_before = ranked["Exposure"].cumsum() - ranked["Exposure"]
-    top = ranked[exposure_before < TOP_SHARE * ranked["Exposure"].sum()]
+    room = TOP_SHARE * ranked["Exposure"].sum() - exposure_before
+    share = (room / ranked["Exposure"]).clip(0.0, 1.0)
+    top_frequency = (share * ranked["claim_count"]).sum() / (
+        share * ranked["Exposure"]
+    ).sum()
     return {
         "poisson_deviance": float(deviance),
         "poisson_deviance_baseline": float(baseline),
         "deviance_reduction": float(1 - deviance / baseline),
-        "lift_top_decile": _frequency(top) / _frequency(test),
+        "lift_top_decile": float(top_frequency) / _frequency(test),
     }
 
 

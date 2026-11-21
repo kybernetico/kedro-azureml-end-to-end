@@ -3,6 +3,7 @@ import warnings
 from pathlib import Path
 
 import mlflow
+import numpy as np
 import pandas as pd
 import pytest
 from kedro.framework.session import KedroSession
@@ -70,5 +71,8 @@ def test_default_pipeline_logs_metrics_and_signed_models(
         )
         info = mlflow.models.get_model_info(model.model_uri)
         assert info.signature is not None
-        scored = mlflow.pyfunc.load_model(model.model_uri).predict(rows)
-        assert len(scored) == len(rows)
+        assert info.signature.inputs.input_names() == list(FEATURES)
+        served = mlflow.pyfunc.load_model(model.model_uri)
+        assert len(served.predict(rows)) == len(rows)
+        unseen = served.predict(rows.assign(Region="Atlantis"))
+        assert len(unseen) == len(rows) and np.isfinite(unseen).all()

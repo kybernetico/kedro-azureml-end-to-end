@@ -14,6 +14,7 @@ gbm:
     max_iter: 200
     learning_rate: 0.1
     max_leaf_nodes: 31
+    random_state: 42  # early stopping uses a random validation split
 
 business_value:
   portfolio_claims_cost_eur: 50000000  # assumption, replace with your own
