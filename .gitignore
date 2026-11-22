@@ -165,3 +165,9 @@ venv.bak/
 mlruns/
 mlflow.db*
 mlflow-ci.db*
+
+# OpenTofu / Bicep (.terraform.lock.hcl is committed)
+.terraform/
+*.tfstate*
+terraform.tfvars
+infra/bicep/main.bicepparam
