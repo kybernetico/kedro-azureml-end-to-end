@@ -100,6 +100,8 @@ The `azure` environment can be checked without Azure, since the three
 parameters are plain folders:
 
 ```bash
+# conf/azure leaves the tracking URI to the environment, so set one locally
+export MLFLOW_TRACKING_URI=sqlite:///mlflow.db
 uv run kedro run --env azure --params "raw_dir=data/01_raw,model_dir=/tmp/kedro-azure/models,reference_dir=/tmp/kedro-azure/reference"
 ```
 
