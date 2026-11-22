@@ -116,18 +116,29 @@ authentication. Choose a unique `<suffix>` for the endpoint name.
 ```bash
 ENDPOINT=claims-frequency-<suffix>
 az ml online-endpoint create -f azure/endpoint.yml --name "$ENDPOINT" --query provisioning_state -o tsv
-az ml online-deployment create -f azure/deployment.yml --endpoint-name "$ENDPOINT" --all-traffic --query provisioning_state -o tsv
+CONNECTION=$(az monitor app-insights component show --app <app-insights-name> --query connectionString -o tsv)
+az ml online-deployment create -f azure/deployment.yml --endpoint-name "$ENDPOINT" --all-traffic --set "environment_variables.APPLICATIONINSIGHTS_CONNECTION_STRING=$CONNECTION" --query provisioning_state -o tsv
 uv run python -m claims_frequency.serving --rows 5 --seed 1 --out request.json
 az ml online-endpoint invoke -n "$ENDPOINT" --request-file request.json
 uv run python -m claims_frequency.serving --rows 200 --seed 1 --shifted --out request-shifted.json
 az monitor app-insights query --app <app-insights-name> --analytics-query "$(cat azure/queries/requests.kql)" --query "tables[0].rows"
-az monitor app-insights query --app <app-insights-name> --analytics-query "$(sed "s/<operation-id>/$OPERATION_ID/" azure/queries/traces.kql)" --query "tables[0].rows"
+az monitor app-insights query --app <app-insights-name> --analytics-query "$(sed "s/<request-id>/$REQUEST_ID/" azure/queries/request.kql)" --query "tables[0].rows"
 az ml online-endpoint delete -n "$ENDPOINT" --yes --no-wait
 ```
 
 `--shifted` simulates a drifting portfolio (younger drivers, higher
 bonus-malus, denser regions). The endpoint bills while it exists; delete it
-when you are done. Take `OPERATION_ID` from the `operation_Id` of a request row (for example from `requests | take 5`; the summary query does not return it).
+when you are done. `REQUEST_ID` is the value of the response header
+`x-request-id`; `az ml online-endpoint invoke` does not show it, a plain HTTP
+call does.
+
+Without the connection string no telemetry arrives: the inference server
+(1.6.1) only knows the instrumentation key, sends to the global ingestion
+endpoint, and the exporter refuses the redirect to the regional one. The
+container log then repeats `Refusing cross-origin redirect`. The connection
+string is passed on the command line so that it stays out of the repository.
+The inference server also writes every response body, that is, the
+predictions, to Application Insights.
 
 ## Licence
 

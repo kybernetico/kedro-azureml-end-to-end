@@ -1,0 +1,9 @@
+// Query for `az monitor app-insights query --analytics-query`.
+// One request by the request id that the endpoint returns in the response
+// header `x-request-id`. `response` holds the predictions: the inference
+// server logs every response body to Application Insights.
+requests
+| extend d = todynamic(customDimensions)
+| where tostring(d["Request Id"]) == "<request-id>"
+| project timestamp, operation_Id, duration = tostring(d.duration),
+    result_code = tostring(d.resultCode), response = tostring(d["Response Value"])

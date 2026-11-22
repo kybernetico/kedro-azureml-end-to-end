@@ -1,11 +1,14 @@
 // Query for `az monitor app-insights query --analytics-query`, which uses the
-// classic table name `requests` (AppRequests in the workspace). Not yet
-// verified: the controller checks it against real data.
+// classic table name `requests` (AppRequests in the workspace).
 // Requests per 5 minutes with duration percentiles and result codes.
+// The inference server leaves the columns `duration` and `resultCode` at 0
+// and writes the real values into customDimensions.
 requests
+| extend d = todynamic(customDimensions)
+| extend duration_ms = totimespan(d.duration) / 1ms, result_code = tostring(d.resultCode)
 | summarize count_ = count(),
-    p50_ms = percentile(duration, 50),
-    p95_ms = percentile(duration, 95),
-    result_codes = make_set(resultCode)
+    p50_ms = percentile(duration_ms, 50),
+    p95_ms = percentile(duration_ms, 95),
+    result_codes = make_set(result_code)
     by bin(timestamp, 5m)
 | order by timestamp asc
