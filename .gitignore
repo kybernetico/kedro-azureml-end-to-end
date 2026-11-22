@@ -164,3 +164,4 @@ venv.bak/
 # mlflow local runs
 mlruns/
 mlflow.db*
+mlflow-ci.db*

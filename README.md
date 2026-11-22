@@ -58,8 +58,11 @@ pipeline on the real data from `data/01_raw/`.
 
 ```bash
 KEDRO_DISABLE_TELEMETRY=1 uv run kedro run
-uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5055
 ```
+
+`kedro run` prints no metrics. Open the MLflow UI at <http://127.0.0.1:5055> to
+see them.
 
 The `modelling` pipeline splits the policies once and then trains, evaluates and
 values a Poisson GLM (namespace `glm`) and a Poisson gradient boosting model

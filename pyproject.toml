@@ -16,6 +16,7 @@ dependencies = [
     "kedro-datasets[pandas-parquetdataset]==10.0.0",
     "kedro-mlflow==2.0.3",
     "mlflow==3.18.0",
+    "numpy==2.5.5",
     "pandas==3.1.1",
     "pyarrow==26.0.1",
     "scikit-learn==1.9.1",
@@ -33,8 +34,6 @@ dev = [
 
 [project.scripts]
 claims-frequency = "claims_frequency.__main__:main"
-
-[project.entry-points."kedro.hooks"]
 
 [tool.setuptools.dynamic.version]
 attr = "claims_frequency.__version__"

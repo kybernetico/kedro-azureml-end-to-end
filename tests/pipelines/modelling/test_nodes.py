@@ -159,7 +159,7 @@ def test_evaluate_matches_hand_computation() -> None:
     #   model:    (0.5*0.6 + 0.1*29.95892 + 1.0*1.618876 + 0.4*0.2) / 2 = 2.497384
     #   baseline: mu = 0.5 (TRAIN): (0.5*1 + 0.1*40.914646 + 1.0*0.386294 + 0.4*1) / 2
     #             = 2.688879
-    #   reduction = 1 - 2.497384 / 2.688879 = 0.071215
+    #   reduction = 1 - 2.497384 / 2.688879 = 0.071217
     # Top 10 % of exposure = 0.2: all of row 2 (0.1) plus 0.1 of row 1 (weight 0.2,
     # no claims): frequency (1 + 0) / 0.2 = 5, lift 5 / 1.0 = 5. Top 10 % of rows
     # would be row 2 alone: 1 / 0.1 = 10.

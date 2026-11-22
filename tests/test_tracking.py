@@ -22,10 +22,10 @@ def test_default_pipeline_logs_metrics_and_signed_models(
     shutil.copytree(
         ROOT / "conf", tmp_path / "conf", ignore=shutil.ignore_patterns("local")
     )
-    (tmp_path / "conf" / "local").mkdir()
     (tmp_path / "src").mkdir()
     db = tmp_path / "mlflow.db"
-    (tmp_path / "conf" / "local" / "mlflow.yml").write_text(
+    # env="ci" replaces conf/local, so the override goes into the ci copy.
+    (tmp_path / "conf" / "ci" / "mlflow.yml").write_text(
         f"server:\n  mlflow_tracking_uri: sqlite:///{db}\n"
     )
     policies, claims = make_sample(n_policies=800, seed=0)
