@@ -105,6 +105,27 @@ uv run kedro run --env azure --params "raw_dir=data/01_raw,model_dir=/tmp/kedro-
 
 Without `--params` the run stops and names the missing key.
 
+## Deploy to an endpoint
+
+The registered model is served as an MLflow no-code deployment (no scoring
+script, no environment) on a managed online endpoint with Microsoft Entra
+authentication. Choose a unique `<suffix>` for the endpoint name.
+
+```bash
+ENDPOINT=claims-frequency-<suffix>
+az ml online-endpoint create -f azure/endpoint.yml --name "$ENDPOINT" --query provisioning_state -o tsv
+az ml online-deployment create -f azure/deployment.yml --endpoint-name "$ENDPOINT" --all-traffic --query provisioning_state -o tsv
+uv run python -m claims_frequency.serving --rows 5 --seed 1 --out request.json
+az ml online-endpoint invoke -n "$ENDPOINT" --request-file request.json
+uv run python -m claims_frequency.serving --rows 200 --seed 1 --shifted --out request-shifted.json
+az monitor app-insights query --app <app-insights-name> --analytics-query "$(cat azure/queries/requests.kql)" --query "tables[0].rows"
+az ml online-endpoint delete -n "$ENDPOINT" --yes --no-wait
+```
+
+`--shifted` simulates a drifting portfolio (younger drivers, higher
+bonus-malus, denser regions). The endpoint bills while it exists; delete it
+when you are done. The query file holds two queries; run them one at a time.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

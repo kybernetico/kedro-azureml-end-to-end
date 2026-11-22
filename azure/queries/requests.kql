@@ -1,0 +1,16 @@
+// Queries for `az monitor app-insights query --analytics-query`, which uses the
+// classic table names `requests` and `traces` (AppRequests / AppTraces in the
+// workspace). Not yet verified: the controller checks them against real data.
+// 1) Requests per 5 minutes with duration percentiles and result codes.
+requests
+| summarize count_ = count(),
+    p50_ms = percentile(duration, 50),
+    p95_ms = percentile(duration, 95),
+    result_codes = make_set(resultCode)
+    by bin(timestamp, 5m)
+| order by timestamp asc
+// 2) Console log lines of the container for one operation id.
+traces
+| where operation_Id == "<operation-id>"
+| project timestamp, message
+| order by timestamp asc

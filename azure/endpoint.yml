@@ -1,0 +1,4 @@
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineEndpoint.schema.json
+# Placeholder; pass the real name with --name (see README).
+name: claims-frequency-<suffix>
+auth_mode: aad_token
