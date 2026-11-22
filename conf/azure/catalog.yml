@@ -18,14 +18,16 @@ train:
 # Azure ML uploads the folder and `az ml model create` registers it from there.
 # Same save_args as base, minus `name`, which only log_model accepts.
 "{ns}.model":
-  type: kedro_mlflow.io.models.MlflowModelLocalFileSystemDataset
+  type: claims_frequency.datasets.FrameExampleModelDataset
   flavor: mlflow.sklearn
   filepath: ${runtime_params:model_dir}/{ns}
   save_args:
     # Our own fitted model; the GBM predictor is the only type skops flags.
     skops_trusted_types:
       - sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor
-    # One raw feature row; MLflow infers the model signature from it.
+    # One raw feature row; the dataset turns it into a DataFrame, which is the
+    # example type the Azure ML scoring script needs. MLflow infers the model
+    # signature from it.
     input_example:
       Area: C
       VehPower: 6

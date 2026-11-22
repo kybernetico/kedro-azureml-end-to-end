@@ -105,5 +105,5 @@ strict = true
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*"]
+module = ["sklearn.*", "kedro_mlflow.*"]
 ignore_missing_imports = true
