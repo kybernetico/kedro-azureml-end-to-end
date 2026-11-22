@@ -96,6 +96,15 @@ exported from the lock file and checked in CI:
 uv export --no-dev --group azure --no-hashes --no-emit-project > azure/environment/requirements.txt
 ```
 
+The `azure` environment can be checked without Azure, since the three
+parameters are plain folders:
+
+```bash
+uv run kedro run --env azure --params "raw_dir=data/01_raw,model_dir=/tmp/kedro-azure/models,reference_dir=/tmp/kedro-azure/reference"
+```
+
+Without `--params` the run stops and names the missing key.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

@@ -5,3 +5,7 @@ mlflow*.db
 infra/
 .git/
 .superpowers/
+conf/local/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

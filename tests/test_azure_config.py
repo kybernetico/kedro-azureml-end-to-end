@@ -23,7 +23,7 @@ def _load_catalog(env: str, params: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
-def test_azure_catalog_resolves_with_runtime_params(tmp_path: Path) -> None:
+def test_azure_catalog_resolves_with_runtime_params() -> None:
     catalog = _load_catalog(
         "azure", {"raw_dir": "/in", "model_dir": "/out/m", "reference_dir": "/out/r"}
     )
