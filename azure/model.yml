@@ -1,0 +1,6 @@
+$schema: https://azuremlschemas.azureedge.net/latest/model.schema.json
+name: claims-frequency-gbm
+type: mlflow_model
+description: Gradient boosting claim frequency model from the Kedro job.
+# Placeholder; pass the real job name with --set path=... (see README).
+path: azureml://jobs/<job-name>/outputs/models/paths/gbm

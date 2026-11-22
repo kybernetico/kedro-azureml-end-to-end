@@ -1,0 +1,49 @@
+# Azure ML command job: inputs and outputs are mounted folders whose paths
+# the job passes in as runtime parameters (see azure/job.yml). Entries not
+# listed here fall through to conf/base.
+policies_raw:
+  type: pandas.ParquetDataset
+  filepath: ${runtime_params:raw_dir}/policies.parquet
+
+claims_raw:
+  type: pandas.ParquetDataset
+  filepath: ${runtime_params:raw_dir}/claims.parquet
+
+# Reference data for later drift monitoring: the training split.
+train:
+  type: pandas.ParquetDataset
+  filepath: ${runtime_params:reference_dir}/train.parquet
+
+# Saved into the job output folder instead of logged as an MLflow artifact;
+# Azure ML uploads the folder and `az ml model create` registers it from there.
+# Same save_args as base, minus `name`, which only log_model accepts.
+"{ns}.model":
+  type: kedro_mlflow.io.models.MlflowModelLocalFileSystemDataset
+  flavor: mlflow.sklearn
+  filepath: ${runtime_params:model_dir}/{ns}
+  save_args:
+    # Our own fitted model; the GBM predictor is the only type skops flags.
+    skops_trusted_types:
+      - sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor
+    # One raw feature row; MLflow infers the model signature from it.
+    input_example:
+      Area: C
+      VehPower: 6
+      VehAge: 5
+      DrivAge: 45
+      BonusMalus: 50
+      VehBrand: B2
+      VehGas: Regular
+      Density: 1000
+      Region: R24
+    # Explicit list instead of `extra_pip_requirements`: MLflow's own inference
+    # writes the whole training environment (pydantic 2.14, kedro, ...), which
+    # conflicts with azureml-inference-server-http. MLflow prepends mlflow itself.
+    pip_requirements:
+      - scikit-learn==1.9.1
+      - numpy==2.5.5
+      - pandas==3.1.1
+      - scipy==1.18.1
+      - skops==0.16.0
+      - azureml-inference-server-http==1.6.1
+      - azureml-ai-monitoring==1.0.0

@@ -1,0 +1,5 @@
+$schema: https://azuremlschemas.azureedge.net/latest/data.schema.json
+name: fremtpl2-raw
+type: uri_folder
+description: freMTPL2 policies and claims as parquet (policies.parquet, claims.parquet).
+path: ../data/01_raw

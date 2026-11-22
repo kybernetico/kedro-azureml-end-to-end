@@ -69,6 +69,33 @@ values a Poisson GLM (namespace `glm`) and a Poisson gradient boosting model
 (namespace `gbm`). Metrics, business-value numbers and both models are logged to
 the MLflow experiment `claims-frequency` in the local file `mlflow.db`.
 
+## Run in Azure ML
+
+The `azure` configuration environment (`conf/azure`) runs the same pipeline as
+one Azure ML command job. Input and output folders arrive as runtime
+parameters (`raw_dir`, `model_dir`, `reference_dir`), and the MLflow tracking
+URI comes from the job environment. The YAML files are in `azure/`. The
+commands assume the default resource group and workspace are configured
+(`az configure --defaults group=<rg> workspace=<workspace>`).
+
+```bash
+az ml data create -f azure/data-raw.yml --query version -o tsv
+az ml environment create -f azure/environment.yml --query version -o tsv
+JOB=$(az ml job create -f azure/job.yml --query name -o tsv)
+az ml job show -n "$JOB" --query status -o tsv
+az ml model create -f azure/model.yml \
+  --set path="azureml://jobs/$JOB/outputs/models/paths/gbm" \
+  --query "{name:name,version:version}"
+```
+
+Repeat the status check until it reports `Completed`; register the model only
+then. The image requirements in `azure/environment/requirements.txt` are
+exported from the lock file and checked in CI:
+
+```bash
+uv export --no-dev --group azure --no-hashes --no-emit-project > azure/environment/requirements.txt
+```
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

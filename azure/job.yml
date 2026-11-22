@@ -1,0 +1,24 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+display_name: claims-frequency-kedro
+# Must equal tracking.experiment.name in conf/azure/mlflow.yml, otherwise
+# kedro-mlflow and the job's own MLflow run disagree.
+experiment_name: claims-frequency
+code: ..
+command: >-
+  pip install --no-deps . &&
+  kedro run --env azure
+  --params "raw_dir=${{inputs.raw}},model_dir=${{outputs.models}},reference_dir=${{outputs.reference}}"
+environment: azureml:claims-frequency-env@latest
+compute: azureml:cpu-cluster
+environment_variables:
+  KEDRO_DISABLE_TELEMETRY: "1"
+inputs:
+  raw:
+    type: uri_folder
+    path: azureml:fremtpl2-raw@latest
+    mode: ro_mount
+outputs:
+  models:
+    type: uri_folder
+  reference:
+    type: uri_folder

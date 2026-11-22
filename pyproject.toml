@@ -23,6 +23,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+azure = [
+    "azureml-mlflow==1.62.0.post7",
+]
 dev = [
     "kedro-viz==12.6.0",
     "mypy==2.4.1",

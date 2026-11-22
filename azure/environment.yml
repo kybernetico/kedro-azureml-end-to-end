@@ -1,0 +1,5 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: claims-frequency-env
+description: Locked dependencies of the pipeline; the project code is uploaded by the job.
+build:
+  path: environment
