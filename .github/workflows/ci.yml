@@ -39,3 +39,8 @@ jobs:
       - run: tofu fmt -check -recursive
       - run: tofu init -backend=false
       - run: tofu validate
+      - name: Bicep build and lint
+        working-directory: infra/bicep
+        run: |
+          az bicep build --file main.bicep --stdout > /dev/null
+          az bicep lint --file main.bicep

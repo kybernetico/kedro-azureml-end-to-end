@@ -1,0 +1,4 @@
+// Copy to main.bicepparam (git-ignored) and adjust.
+using 'main.bicep'
+
+param alertEmail = 'you@example.com'

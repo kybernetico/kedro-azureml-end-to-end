@@ -46,9 +46,29 @@ until you have destroyed.
 
 ```bash
 cd infra/bicep
-# copy the parameter file example to main.bicepparam (git-ignored), set alertEmail
+cp main.bicepparam.example main.bicepparam   # git-ignored, set alertEmail
 az deployment sub create --location westeurope --parameters main.bicepparam --template-file main.bicep
 ```
 
-Teardown: `az group delete --name rg-kedroe2e`. Bicep does not purge, so a deleted
-Key Vault and workspace stay soft-deleted; purge them before reusing the names.
+The Bicep module creates the same resources as the OpenTofu one. The unique
+suffix of the storage account, Key Vault and registry names differs by
+construction: Bicep derives it from the subscription id and resource group name
+(`uniqueString`), OpenTofu draws a random string. So the suffix is stable per
+subscription here, and differs from the OpenTofu one.
+
+Teardown. Bicep does not purge, so Key Vault and workspace stay soft-deleted
+after the group is gone and block reuse of their names. Delete the workspace
+permanently first, then the group, then purge the vault:
+
+```bash
+az ml workspace delete --name mlw-kedroe2e --resource-group rg-kedroe2e --permanently-delete --all-resources --yes
+az group delete --name rg-kedroe2e --yes
+az keyvault list-deleted --query "[].name" -o tsv        # find the soft-deleted vault
+az keyvault purge --name kv-<suffix>                      # name from the line above
+```
+
+`--all-resources` also deletes the storage account, Key Vault, registry and
+Application Insights, so the group delete only removes what is left. The Key
+Vault ends up soft-deleted, which is why the purge is needed. The CLI cannot list
+soft-deleted workspaces: check the portal under Azure Machine Learning, "Manage
+deleted workspaces". If you deleted the group first, purge the workspace there.
