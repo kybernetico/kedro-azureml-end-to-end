@@ -72,3 +72,12 @@ Application Insights, so the group delete only removes what is left. The Key
 Vault ends up soft-deleted, which is why the purge is needed. The CLI cannot list
 soft-deleted workspaces: check the portal under Azure Machine Learning, "Manage
 deleted workspaces". If you deleted the group first, purge the workspace there.
+
+Either way, the Log Analytics workspace stays soft-deleted for 14 days
+(`az monitor log-analytics workspace list-deleted-workspaces`). It costs nothing
+and does not block a new deployment: creating the same name in the same group
+recovers it.
+
+Running the deployment a second time succeeds and leaves the resource list
+unchanged. `az deployment sub what-if` still reports `Modify` on most resources;
+that is default properties Azure fills in, not drift.

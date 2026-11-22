@@ -170,4 +170,5 @@ mlflow-ci.db*
 .terraform/
 *.tfstate*
 terraform.tfvars
+tfplan
 infra/bicep/main.bicepparam

@@ -1,0 +1,9 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+# Smallest possible job: proves that the workspace, the public image
+# pull and the compute cluster work before the real pipeline runs.
+display_name: smoke
+experiment_name: smoke
+command: echo ok
+environment:
+  image: docker.io/library/python:3.12-slim
+compute: azureml:cpu-cluster
