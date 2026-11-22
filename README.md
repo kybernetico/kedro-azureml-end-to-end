@@ -119,12 +119,13 @@ uv run python -m claims_frequency.serving --rows 5 --seed 1 --out request.json
 az ml online-endpoint invoke -n "$ENDPOINT" --request-file request.json
 uv run python -m claims_frequency.serving --rows 200 --seed 1 --shifted --out request-shifted.json
 az monitor app-insights query --app <app-insights-name> --analytics-query "$(cat azure/queries/requests.kql)" --query "tables[0].rows"
+az monitor app-insights query --app <app-insights-name> --analytics-query "$(sed "s/<operation-id>/$OPERATION_ID/" azure/queries/traces.kql)" --query "tables[0].rows"
 az ml online-endpoint delete -n "$ENDPOINT" --yes --no-wait
 ```
 
 `--shifted` simulates a drifting portfolio (younger drivers, higher
 bonus-malus, denser regions). The endpoint bills while it exists; delete it
-when you are done. The query file holds two queries; run them one at a time.
+when you are done. Take `OPERATION_ID` from the `operation_Id` of a request row (for example from `requests | take 5`; the summary query does not return it).
 
 ## Licence
 

@@ -75,3 +75,15 @@ def test_cli_writes_a_request_file_with_the_requested_rows(tmp_path: Path) -> No
     data = _input_data(json.loads(out.read_text()))
     assert len(data["data"]) == 7
     assert data["columns"] == list(FEATURES)
+
+
+def test_shift_applies_the_exact_arithmetic() -> None:
+    rows = _rows(3).assign(
+        DrivAge=[20, 50, 40], BonusMalus=[50, 220, 100], Density=[100, 200, 300]
+    )
+    shifted = shift_portfolio(rows)
+    assert shifted["DrivAge"].tolist()[:2] == [18, 35]
+    assert shifted["BonusMalus"].tolist()[:2] == [75, 230]
+    assert shifted["Density"].tolist() == [300, 600, 900]
+    assert pd.api.types.is_integer_dtype(shifted["Density"])
+    assert (shifted["Area"] == "F").all()

@@ -1,0 +1,8 @@
+// Query for `az monitor app-insights query --analytics-query`, which uses the
+// classic table name `traces` (AppTraces in the workspace). Not yet verified:
+// the controller checks it against real data.
+// Console log lines of the container for one operation id.
+traces
+| where operation_Id == "<operation-id>"
+| project timestamp, message
+| order by timestamp asc
