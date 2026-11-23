@@ -29,6 +29,22 @@ stays in the environment and is never written to a file:
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 ```
 
+Register the resource providers once per subscription (eleven namespaces: seven
+for the workspace and its resources, four more for the online endpoint in
+part 5), and add the two CLI extensions:
+
+```bash
+for ns in Microsoft.MachineLearningServices Microsoft.Storage Microsoft.KeyVault \
+  Microsoft.ContainerRegistry Microsoft.OperationalInsights Microsoft.Insights \
+  Microsoft.AlertsManagement Microsoft.PolicyInsights Microsoft.Cdn \
+  Microsoft.Compute Microsoft.Network; do az provider register --namespace "$ns"; done
+az extension add --name ml
+az extension add --name application-insights
+```
+
+Missing endpoint providers show up as `SubscriptionNotRegistered` with no
+provider name in the message.
+
 ## OpenTofu
 
 ```bash
@@ -56,28 +72,10 @@ construction: Bicep derives it from the subscription id and resource group name
 (`uniqueString`), OpenTofu draws a random string. So the suffix is stable per
 subscription here, and differs from the OpenTofu one.
 
-Teardown. Bicep does not purge, so Key Vault and workspace stay soft-deleted
-after the group is gone and block reuse of their names. Delete the workspace
-permanently first, then the group, then purge the vault:
-
-```bash
-az ml workspace delete --name mlw-kedroe2e --resource-group rg-kedroe2e --permanently-delete --all-resources --yes
-az group delete --name rg-kedroe2e --yes
-az keyvault list-deleted --query "[].name" -o tsv        # find the soft-deleted vault
-az keyvault purge --name kv-<suffix>                      # name from the line above
-```
-
-`--all-resources` also deletes the storage account, Key Vault, registry and
-Application Insights, so the group delete only removes what is left. The Key
-Vault ends up soft-deleted, which is why the purge is needed. The CLI cannot list
-soft-deleted workspaces: check the portal under Azure Machine Learning, "Manage
-deleted workspaces". If you deleted the group first, purge the workspace there.
-
-Either way, the Log Analytics workspace stays soft-deleted for 14 days
-(`az monitor log-analytics workspace list-deleted-workspaces`). It costs nothing
-and does not block a new deployment: creating the same name in the same group
-recovers it.
+Teardown, for both variants: follow [../azure/teardown.md](../azure/teardown.md).
+It covers the endpoint, the budget, the soft-deleted Key Vault and the
+deployment record, which a plain `az group delete` leaves behind.
 
 Running the deployment a second time succeeds and leaves the resource list
-unchanged. `az deployment sub what-if` still reports `Modify` on most resources;
-that is default properties Azure fills in, not drift.
+unchanged. `az deployment sub what-if` still reports `Modify` on most resources. I did not
+inspect why.

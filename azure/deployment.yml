@@ -1,7 +1,7 @@
 $schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
 name: blue
 # Placeholder; pass the real name with --endpoint-name (see README).
-endpoint_name: claims-frequency-<suffix>
+endpoint_name: claims-freq-<suffix>
 # MLflow no-code deployment: no scoring script and no environment.
 model: azureml:claims-frequency-gbm@latest
 instance_type: Standard_F2s_v2

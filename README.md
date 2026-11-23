@@ -113,24 +113,61 @@ The registered model is served as an MLflow no-code deployment (no scoring
 script, no environment) on a managed online endpoint with Microsoft Entra
 authentication. Choose a unique `<suffix>` for the endpoint name.
 
+A fresh subscription must have registered the resource providers listed in
+[infra/README.md](infra/README.md). The endpoint needs four more than the
+workspace: `Microsoft.PolicyInsights`, `Microsoft.Cdn`, `Microsoft.Compute` and
+`Microsoft.Network`. Without them `az ml online-endpoint create` fails with
+`SubscriptionNotRegistered` and the message names no provider.
+
+Create the endpoint and the deployment:
+
 ```bash
-ENDPOINT=claims-frequency-<suffix>
+ENDPOINT=claims-freq-<suffix>
 az ml online-endpoint create -f azure/endpoint.yml --name "$ENDPOINT" --query provisioning_state -o tsv
 CONNECTION=$(az monitor app-insights component show --app <app-insights-name> --query connectionString -o tsv)
 az ml online-deployment create -f azure/deployment.yml --endpoint-name "$ENDPOINT" --all-traffic --set "environment_variables.APPLICATIONINSIGHTS_CONNECTION_STRING=$CONNECTION" --query provisioning_state -o tsv
-uv run python -m claims_frequency.serving --rows 5 --seed 1 --out request.json
-az ml online-endpoint invoke -n "$ENDPOINT" --request-file request.json
-uv run python -m claims_frequency.serving --rows 200 --seed 1 --shifted --out request-shifted.json
-az monitor app-insights query --app <app-insights-name> --analytics-query "$(cat azure/queries/requests.kql)" --query "tables[0].rows"
-az monitor app-insights query --app <app-insights-name> --analytics-query "$(sed "s/<request-id>/$REQUEST_ID/" azure/queries/request.kql)" --query "tables[0].rows"
-az ml online-endpoint delete -n "$ENDPOINT" --yes --no-wait
 ```
 
-`--shifted` simulates a drifting portfolio (younger drivers, higher
-bonus-malus, denser regions). The endpoint bills while it exists; delete it
-when you are done. `REQUEST_ID` is the value of the response header
-`x-request-id`; `az ml online-endpoint invoke` does not show it, a plain HTTP
-call does.
+The endpoint bills while it exists, also without requests. Keep it until you
+have checked drift below, then delete it as described under "Tear down".
+
+Send requests: a smoke test, then 20 requests of 200 rows each in the normal
+window and 20 in the shifted one (`--shifted` simulates younger drivers, higher
+bonus-malus, denser regions). The loops are not run in exactly this form; the
+recorded walk-through used a script with the same requests. Note the time when
+you switch from normal to shifted traffic: the drift check below selects the
+windows by time.
+
+```bash
+uv run python -m claims_frequency.serving --rows 5 --seed 1 --out request.json
+az ml online-endpoint invoke -n "$ENDPOINT" --request-file request.json
+uv run python -m claims_frequency.serving --rows 200 --seed 1 --out request-normal.json
+uv run python -m claims_frequency.serving --rows 200 --seed 1 --shifted --out request-shifted.json
+date -u +%Y-%m-%dT%H:%M:%SZ
+for i in $(seq 20); do az ml online-endpoint invoke -n "$ENDPOINT" --request-file request-normal.json > /dev/null; done
+date -u +%Y-%m-%dT%H:%M:%SZ
+for i in $(seq 20); do az ml online-endpoint invoke -n "$ENDPOINT" --request-file request-shifted.json > /dev/null; done
+date -u +%Y-%m-%dT%H:%M:%SZ
+```
+
+Query Application Insights (rows arrive after about a minute):
+
+```bash
+az monitor app-insights query --app <app-insights-name> --analytics-query "$(cat azure/queries/requests.kql)" --query "tables[0].rows"
+```
+
+`REQUEST_ID` is the value of the response header `x-request-id`;
+`az ml online-endpoint invoke` does not show headers, a plain HTTP call does.
+The recorded walk-through confirmed the header with a plain HTTP call. The
+curl below is not run in exactly this form:
+
+```bash
+TOKEN=$(az account get-access-token --resource https://ml.azure.com --query accessToken -o tsv)
+SCORING_URI=$(az ml online-endpoint show -n "$ENDPOINT" --query scoring_uri -o tsv)
+curl -s -D - -o /dev/null -X POST "$SCORING_URI" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @request.json | grep -i '^x-request-id'
+REQUEST_ID=<the value printed above>
+az monitor app-insights query --app <app-insights-name> --analytics-query "$(sed "s/<request-id>/$REQUEST_ID/" azure/queries/request.kql)" --query "tables[0].rows"
+```
 
 Without the connection string no telemetry arrives: the inference server
 (1.6.1) only knows the instrumentation key, sends to the global ingestion
@@ -143,20 +180,36 @@ predictions, to Application Insights.
 ## Check drift
 
 The deployment's data collector writes every request to the workspace storage
-(`modelDataCollector/<endpoint>/blue/model_inputs/...`). Download that folder
-and compare it with the training data:
+(`modelDataCollector/<endpoint>/blue/model_inputs/...`, one file per hour and
+instance). Download that folder into `collected/` (git-ignored: the lines
+contain the subscription id). Listing and downloading needed `--auth-mode key`
+with the storage account of the workspace. The command is not run in exactly
+this form:
 
 ```bash
-uv run python -m claims_frequency.drift --collected <downloaded-folder> --since 2026-11-22T11:11:26Z
+az storage blob download-batch --account-name <storage-account> --auth-mode key --source azureml-blobstore-<id> --pattern "modelDataCollector/*/blue/model_inputs/*" --destination collected
+```
+
+Compare the two windows with the training data. Replace the times with the
+ones you noted. The folder may hold later test requests too, so give both
+bounds. The recorded run used these times; pointing `--collected` at the
+`model_inputs` folder works with the code at tag `part-5` as well:
+
+```bash
+FOLDER=collected/modelDataCollector/claims-freq-<suffix>/blue/model_inputs
+uv run python -m claims_frequency.drift --collected "$FOLDER" --since 2026-11-22T11:09:40Z --until 2026-11-22T11:11:26Z
+uv run python -m claims_frequency.drift --collected "$FOLDER" --since 2026-11-22T11:11:26Z --until 2026-11-22T12:00:00Z
 ```
 
 The output is the Jensen-Shannon distance per feature (0 is equal, 1 is
 disjoint) against `azure/reference/train.parquet`, the `reference` output of
-the training job (`az ml job download -n <job-name> --output-name reference`). `--since` and `--until` select a time window. With the
+the training job (`az ml job download -n <job-name> --output-name reference`).
+`--since` (included) and `--until` (excluded) select a time window. With the
 shifted portfolio, `Area`, `BonusMalus`, `DrivAge` and `Density` reach 0.30 to
 0.96. Unshifted traffic of 200 distinct rows still reaches 0.15 on `VehBrand`,
 `Region` and `VehAge`: that is sampling noise, so judge a window against a
-normal one, not against the threshold alone.
+normal one, not against the threshold alone. Missing values in the collected
+data count as a bin of their own; a reference with missing values is rejected.
 
 `azure/monitor.yml` and `azure/data-reference.yml` define the same check as an
 Azure ML model monitor. In November 2026 its run never started: the built-in
@@ -175,7 +228,8 @@ az ml schedule delete -n claims-frequency-drift
 
 ## Tear down
 
-[azure/teardown.md](azure/teardown.md) lists the exact order: endpoint and
+[azure/teardown.md](azure/teardown.md) lists the exact order: endpoint
+(`az ml online-endpoint delete -n "$ENDPOINT" --yes --no-wait`) and
 schedule first, then the infrastructure, then the soft-deleted leftovers.
 
 ## Licence

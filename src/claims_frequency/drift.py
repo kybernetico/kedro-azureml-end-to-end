@@ -15,19 +15,37 @@ DEFAULT_REFERENCE = Path("azure/reference/train.parquet")
 
 
 def _shares(reference: pd.Series, current: pd.Series) -> tuple[np.ndarray, np.ndarray]:
-    """Return the two distributions over the same bins or categories."""
+    """Return the two distributions over the same bins or categories.
+
+    Numeric features get ten bins from the deciles of the reference plus one
+    bin for missing or non-numeric values, so that they show up as drift.
+
+    Raises:
+        ValueError: If a numeric reference has missing values.
+    """
     if pd.api.types.is_numeric_dtype(reference):
+        if reference.isna().any():
+            raise ValueError("the reference has missing values in a feature")
         # Deciles of the reference: robust for skewed features such as Density.
         edges = np.unique(np.quantile(reference, np.linspace(0.1, 0.9, 9)))
-        size = len(edges) + 1
-        counts = [
-            np.bincount(np.searchsorted(edges, s), minlength=size).astype(float)
-            for s in (reference, current)
-        ]
+        size = len(edges) + 2
+
+        def bins(s: pd.Series) -> np.ndarray:
+            numbers = pd.to_numeric(s, errors="coerce")
+            index = np.searchsorted(edges, numbers.fillna(0.0).to_numpy())
+            return np.bincount(
+                np.where(numbers.isna(), size - 1, index), minlength=size
+            ).astype(float)
+
+        counts = [bins(reference), bins(current)]
     else:
-        labels = sorted({*reference.astype(str), *current.astype(str)})
+
+        def labels_of(s: pd.Series) -> pd.Series:
+            return s.astype("object").where(s.notna(), "<missing>").astype(str)
+
+        labels = sorted({*labels_of(reference), *labels_of(current)})
         counts = [
-            s.astype(str)
+            labels_of(s)
             .value_counts()
             .reindex(labels, fill_value=0)
             .to_numpy(dtype=float)
@@ -83,7 +101,9 @@ def read_collected(
     """Return the rows of all ``*.jsonl`` files the data collector wrote.
 
     ``since`` (inclusive) and ``until`` (exclusive) are UTC timestamps in
-    the collector's format, for example ``2026-11-22T11:10:00Z``.
+    the collector's format, for example ``2026-11-22T11:10:00Z``. Only
+    ``azureml.inference.model_inputs`` events are read, so the folder above
+    ``model_inputs`` works too.
 
     Raises:
         ValueError: If no row is left.
@@ -97,7 +117,8 @@ def read_collected(
     rows = [
         row
         for event in events
-        if (since is None or event["time"] >= since)
+        if event.get("type") == "azureml.inference.model_inputs"
+        and (since is None or event["time"] >= since)
         and (until is None or event["time"] < until)
         for row in event["data"]
     ]
