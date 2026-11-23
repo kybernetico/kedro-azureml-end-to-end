@@ -173,6 +173,11 @@ az ml schedule disable -n claims-frequency-drift
 az ml schedule delete -n claims-frequency-drift
 ```
 
+## Tear down
+
+[azure/teardown.md](azure/teardown.md) lists the exact order: endpoint and
+schedule first, then the infrastructure, then the soft-deleted leftovers.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
