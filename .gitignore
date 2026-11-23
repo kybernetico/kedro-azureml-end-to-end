@@ -172,3 +172,7 @@ mlflow-ci.db*
 terraform.tfvars
 tfplan
 infra/bicep/main.bicepparam
+
+# Downloaded job output for the monitoring reference; only the MLTable is tracked
+azure/reference/*
+!azure/reference/MLTable

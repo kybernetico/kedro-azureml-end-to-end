@@ -1,0 +1,16 @@
+# Reference data for drift monitoring: the training split written by the
+# Kedro job (output `reference`), reduced to the nine model features.
+paths:
+  - file: ./train.parquet
+transformations:
+  - read_parquet
+  - keep_columns:
+      - Area
+      - VehPower
+      - VehAge
+      - DrivAge
+      - BonusMalus
+      - VehBrand
+      - VehGas
+      - Density
+      - Region

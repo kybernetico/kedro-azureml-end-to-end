@@ -1,0 +1,51 @@
+$schema: http://azureml/sdk-2-0/Schedule.json
+name: claims-frequency-drift
+display_name: Claims frequency data drift
+description: Compares the collected model inputs of the endpoint with the training data.
+
+trigger:
+  type: recurrence
+  frequency: day
+  interval: 1
+  schedule:
+    hours: 3
+    minutes: 15
+
+create_monitor:
+  compute:
+    instance_type: standard_e4s_v3
+    runtime_version: "3.5"
+
+  monitoring_target:
+    ml_task: regression
+    # Placeholder; pass the real endpoint with --set (see README).
+    endpoint_deployment_id: azureml:claims-freq-<suffix>:blue
+
+  monitoring_signals:
+    feature_drift:
+      type: data_drift
+      # No production_data: the monitor uses the model inputs that the
+      # deployment's data collector wrote.
+      reference_data:
+        input_data:
+          path: azureml:claims-frequency-reference@latest
+          type: mltable
+        data_context: training
+      features:
+        - Area
+        - VehPower
+        - VehAge
+        - DrivAge
+        - BonusMalus
+        - VehBrand
+        - VehGas
+        - Density
+        - Region
+      alert_enabled: false
+      # The service requires thresholds. These are the values from the
+      # Microsoft documentation example, not tuned to this data.
+      metric_thresholds:
+        numerical:
+          jensen_shannon_distance: 0.01
+        categorical:
+          pearsons_chi_squared_test: 0.02

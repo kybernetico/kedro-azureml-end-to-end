@@ -1,0 +1,5 @@
+$schema: https://azuremlschemas.azureedge.net/latest/data.schema.json
+name: claims-frequency-reference
+type: mltable
+description: Training split of the claims frequency model, features only.
+path: reference

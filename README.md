@@ -140,6 +140,39 @@ string is passed on the command line so that it stays out of the repository.
 The inference server also writes every response body, that is, the
 predictions, to Application Insights.
 
+## Check drift
+
+The deployment's data collector writes every request to the workspace storage
+(`modelDataCollector/<endpoint>/blue/model_inputs/...`). Download that folder
+and compare it with the training data:
+
+```bash
+uv run python -m claims_frequency.drift --collected <downloaded-folder> --since 2026-11-22T11:11:26Z
+```
+
+The output is the Jensen-Shannon distance per feature (0 is equal, 1 is
+disjoint) against `azure/reference/train.parquet`, the `reference` output of
+the training job (`az ml job download -n <job-name> --output-name reference`). `--since` and `--until` select a time window. With the
+shifted portfolio, `Area`, `BonusMalus`, `DrivAge` and `Density` reach 0.30 to
+0.96. Unshifted traffic of 200 distinct rows still reaches 0.15 on `VehBrand`,
+`Region` and `VehAge`: that is sampling noise, so judge a window against a
+normal one, not against the threshold alone.
+
+`azure/monitor.yml` and `azure/data-reference.yml` define the same check as an
+Azure ML model monitor. In November 2026 its run never started: the built-in
+step `compute_feature_importances` requests Spark 3.4, which the service no
+longer supports, and stays `Queued` whatever `runtime_version` says. The
+files are kept for the day the service component is updated; they are not
+verified beyond `az ml schedule create`.
+
+```bash
+az ml data create -f azure/data-reference.yml
+az ml schedule create -f azure/monitor.yml --set create_monitor.monitoring_target.endpoint_deployment_id=azureml:$ENDPOINT:blue
+az ml schedule trigger -n claims-frequency-drift
+az ml schedule disable -n claims-frequency-drift
+az ml schedule delete -n claims-frequency-drift
+```
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
